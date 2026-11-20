@@ -21,7 +21,7 @@
 ---
 
 ## ERD
-* **Diagram:** `![ERD](erd.png)`
+* **Diagram:** ![ERD](erd.png)
 * **Relationship Sentences:**
   * One user has many tickets.
   * One service has many tickets.
