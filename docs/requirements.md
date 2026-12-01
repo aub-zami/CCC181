@@ -13,15 +13,15 @@
 | ID | Requirement | Priority | Stores data? | Status |
 | --- | --- | --- | --- | --- |
 | FR-01 | A student can join the queue for a service by entering their name and email. | Must | **Yes** | Built (Week 3) |
-| FR-02 | A student can see their ticket number, status, and how many people are ahead of them. | Must | **Yes** | Built (Week 3) |
-| FR-03 | A staff member can call the next waiting ticket for a service. | Must | **Yes** | Built (Week 3) |
-| FR-04 | A staff member can mark a called ticket as served or no-show. | Must | **Yes** | Built (Week 3) |
-| FR-05 | A student can leave the queue before being called. | Must | **Yes** | Built (Week 3) |
-| FR-06 | A student can enter their Student ID number when joining the queue. | Must | **Yes** | Built (Week 3) |
+| FR-02 | A student can see their ticket number, status, and how many people are ahead of them. | Must | **Yes** | This week |
+| FR-03 | A staff member can call the next waiting ticket for a service. | Must | **Yes** | This week |
+| FR-04 | A staff member can mark a called ticket as served or no-show. | Must | **Yes** | This week |
+| FR-05 | A student can leave the queue before being called. | Must | **Yes** | This week |
+| FR-06 | A student can enter their Student ID number when joining the queue. | Must | **Yes** | This week |
 | FR-07 ★ |A staff member can add, rename, and switch off a service (e.g., Sizing, Payment, Pickup).| Must | **Yes** | This week |
 | FR-08 ★ | A student can select a specific uniform size (XS, S, M, L, XL) during ticket registration. | Should | **Yes** | Later |
 | FR-09 ★ | A staff member can assign or switch a ticket to a specific service counter (Counter 1 to 5). | Should | **Yes** | Later |
-| FR-10 | A staff member can view daily queue analytics showing how many students were served vs no-show. | Should | **Yes** | Later |
+| FR-10 | A staff member can view daily queue analytics showing how many students were served vs no-show. | Should | **Yes** | This week |
 
 ---
 
