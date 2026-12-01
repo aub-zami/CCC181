@@ -78,12 +78,12 @@
           <tr>
             <td class="fw-bold fs-5 text-primary">#{{ "%02d"|format(ticket.id) }}</td>
             <td>
-              <div class="fw-semibold">{{ ticket.user.name }}</div>
-              <small class="text-muted">ID: {{ ticket.user.student_id }}</small>
+              <div class="fw-semibold">{{ ticket.person }}</div>
+              <small class="text-muted">ID: {{ ticket.student_id }}</small>
             </td>
             <td>
               <span class="badge bg-secondary bg-opacity-10 text-dark border">
-                {{ticket.service.name }} 
+                {{ticket.service}} 
               </span>
             </td>
             <td>
