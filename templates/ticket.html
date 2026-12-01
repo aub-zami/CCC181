@@ -26,7 +26,7 @@
         <p class="fw-bold text-dark fs-5 mb-2">Your position in line</p>
         
         <!-- Large Position Number -->
-        <h2 class="display-1 fw-bold text-dark my-1">{{ position }}</h2>
+        <h2 id="ticket-position" class="display-1 fw-bold text-dark my-1">{{ position if position else '—' }}</h2>
         
         <!-- Bolder & Larger "You're next!" / Position Sentence -->
         <p id="ticket-ahead" class="fs-4 fw-bold text-dark my-2">
@@ -35,14 +35,14 @@
           {% elif ticket.status == 'served' %}
             Service completed!
           {% elif ticket.status == 'no-show' %}
-            You missed your turn. 
+            You missed your turn.
+          {% elif ticket.status == 'left' %}
+            You left the queue.
           {% else %}
-            {% if ahead == 0 %}
-              You're next!
-            {% elif ahead == 1 %}
-              1 person ahead of you
+            {% if position == 1 %}
+              You're next! (You are number 1 of {{ in_line }} in line)
             {% else %}
-              {{ ahead }} people ahead of you
+              You are number {{ position }} of {{ in_line }} in line
             {% endif %}
           {% endif %}
         </p>
@@ -55,6 +55,8 @@
             <span id="ticket-status" class="badge text-bg-success text-uppercase fs-6 px-3 py-2">CALLED</span>
           {% elif ticket.status == 'served' %}
             <span id="ticket-status" class="badge text-bg-secondary text-uppercase fs-6 px-3 py-2">SERVED</span>
+          {% elif ticket.status == 'left' %}
+            <span id="ticket-status" class="badge text-bg-secondary text-uppercase fs-6 px-3 py-2">LEFT</span>
           {% else %}
             <span id="ticket-status" class="badge text-bg-danger text-uppercase fs-6 px-3 py-2">NO-SHOW</span>
           {% endif %}
@@ -88,7 +90,7 @@
       const res = await fetch(statusUrl);
       if (!res.ok) return;
       const data = await res.json();
-      // Update the badge text and the "people ahead" sentence here,
+
       const statusBadge = document.getElementById("ticket-status");
       if (statusBadge) {
         statusBadge.textContent = data.status.toUpperCase();
@@ -97,30 +99,35 @@
           statusBadge.className = "badge text-bg-warning text-uppercase fs-6 px-3 py-2";
         } else if (data.status === "called") {
           statusBadge.className = "badge text-bg-success text-uppercase fs-6 px-3 py-2";
-        } else if (data.status === "served") {
-          statusBadge.className = "badge text-bg-secondary text-uppercase fs-6 px-3 py-2 ";
+        } else if (data.status === "served" || data.status === "left") {
+          statusBadge.className = "badge text-bg-secondary text-uppercase fs-6 px-3 py-2";
         } else if (data.status === "no-show") {
           statusBadge.className = "badge text-bg-danger text-uppercase fs-6 px-3 py-2";
         }
       }
-      // using the ids you gave them in Part 6.
+
+      const positionElement = document.getElementById("ticket-position");
+      if (positionElement) {
+        positionElement.textContent = data.position !== null ? data.position : "—";
+      }
+
       const aheadElement = document.getElementById('ticket-ahead');
 
-        if (data.status === 'called') {
-          aheadElement.textContent = "Please proceed to the counter!";
-        } else if (data.status === 'served') {
-          aheadElement.textContent = "Service completed!";
-        } else if (data.status === 'no-show') {
-          aheadElement.textContent = "You missed your turn.";
+      if (data.status === 'called') {
+        aheadElement.textContent = "Please proceed to the counter!";
+      } else if (data.status === 'served') {
+        aheadElement.textContent = "Service completed!";
+      } else if (data.status === 'no-show') {
+        aheadElement.textContent = "You missed your turn.";
+      } else if (data.status === 'left') {
+        aheadElement.textContent = "You left the queue.";
+      } else {
+        if (data.position === 1) {
+          aheadElement.textContent = `You're next! (You are number 1 of ${data.in_line} in line)`;
         } else {
-          if (data.ahead === 0) {
-            aheadElement.textContent = "You're next!";
-          } else if (data.ahead === 1) {
-            aheadElement.textContent = "1 person ahead of you";
-          } else {
-            aheadElement.textContent = `${data.ahead} people ahead of you`;
-          }
+          aheadElement.textContent = `You are number ${data.position} of ${data.in_line} in line`;
         }
+      }
 
     } catch (err) {
       console.warn("Could not refresh status", err);

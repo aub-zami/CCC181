@@ -14,6 +14,7 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from models import Service, Ticket, User, db
 from datetime import timedelta, timezone
+from queries import queue_position, waiting_list
 
 load_dotenv()
 
@@ -97,8 +98,9 @@ def join():
 @app.get("/queue/<int:ticket_id>")
 def ticket(ticket_id):
     t = db.get_or_404(Ticket, ticket_id)
+    position, in_line = queue_position(t.id)
     return render_template("ticket.html", ticket=t, service=t.service,
-                           ahead=people_ahead(t), position=people_ahead(t) + 1) #added position to show the position  of the ticket in the queue
+                           position=position, in_line=in_line)
 
 @app.post("/queue/<int:ticket_id>/leave")
 def leave(ticket_id):
@@ -175,7 +177,8 @@ def call_next():
 @app.get("/queue/<int:ticket_id>/status.json")
 def ticket_status(ticket_id):
     t = db.get_or_404(Ticket, ticket_id)
-    return {"status": t.status, "ahead": people_ahead(t)}
+    position, in_line = queue_position(t.id)
+    return {"status": t.status, "position": position, "in_line": in_line}
 
 
 @app.cli.command("seed")
@@ -191,15 +194,6 @@ def seed():
             db.session.add(Service(name=name, avg_minutes=minutes))
     db.session.commit()
     print("Services are ready.")
-
-def people_ahead(t):
-    """Count tickets still waiting for the same service that joined before t."""
-    stmt = (db.select(func.count())
-            .select_from(Ticket)
-            .where(Ticket.service_id == t.service_id,
-                   Ticket.status == "waiting",
-                   Ticket.created_at < t.created_at))
-    return db.session.scalar(stmt)
 
 PH_TIME = timezone(timedelta(hours=8))  # Philippine time has no daylight saving
 
