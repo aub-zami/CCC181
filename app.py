@@ -14,7 +14,7 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from models import Service, Ticket, User, db
 from datetime import timedelta, timezone
-from queries import queue_position, waiting_list, service_dropoff_rate, daily_summary, services_today
+from queries import queue_position, waiting_list, service_dropoff_rate, daily_summary, services_today, call_next as call_next_ticket
 
 
 load_dotenv()
@@ -154,27 +154,6 @@ def staff_action(ticket_id, action):
     flash(f"Ticket #{ticket_id} marked {new_status}.", "info")
     return redirect(url_for("staff_dashboard")) 
 
-@app.post("/staff/call-next")
-def call_next():
-    # Find the first waiting ticket
-    stmt = (
-        db.select(Ticket) 
-        .filter_by(status="waiting")
-        .order_by(Ticket.created_at)
-        .limit(1)
-    )
-    t = db.session.scalar(stmt) 
-
-    if t is None:
-        flash("No waiting tickets in the queue.", "info")
-        return redirect(url_for("staff_dashboard")) 
-
-    t.status = "called"
-    t.called_at = func.now() 
-    db.session.commit() # 
-
-    flash(f"Called Ticket #{t.id}.", "success")
-    return redirect(url_for("staff_dashboard")) 
 
 @app.get("/queue/<int:ticket_id>/status.json")
 def ticket_status(ticket_id):
@@ -261,6 +240,16 @@ def service_delete(service_id):
 @app.get("/staff/reports")
 def staff_reports():
     return render_template("reports.html", daily=daily_summary(), today_services=services_today(), dropoff=service_dropoff_rate(),)
+
+@app.post("/staff/call-next")
+def call_next():
+    service_id = request.form.get("service_id", type=int)
+    t = call_next_ticket(service_id) if service_id else None
+    if t is None:
+        flash("No one is waiting for that service.", "info")
+    else:
+        flash(f"Ticket #{t.id} called.", "info")
+    return redirect(url_for("staff_dashboard", service_id=service_id))
 
 if __name__ == "__main__":
     # Lets you also start the app with: python app.py

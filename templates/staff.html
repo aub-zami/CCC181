@@ -14,16 +14,21 @@
       View Reports
     </a>
 
-    {% set first_waiting = queue | selectattr("status", "equalto", "waiting") | first %}
-    {% if first_waiting %}
+      {% if selected %}
     <form method="post" action="{{ url_for('call_next') }}">
-      <button type="submit" class="btn btn-primary fw-bold shadow-sm text-nowrap px-4 py-2">
-        📢 Call Next (#{{ "%02d"|format(first_waiting.id) }})
-      </button>
+      <input type="hidden" name="service_id" value="{{ selected }}">
+      <button type="submit" class="btn btn-primary">Call next</button>
     </form>
-    {% else %}
-      <button class="btn btn-secondary text-nowrap px-4 py-2" disabled>No Waiting Tickets</button>
-    {% endif %}
+  {% else %}
+    <div class="d-flex gap-2 flex-wrap">
+      {% for s in services %}
+        <form method="post" action="{{ url_for('call_next') }}">
+          <input type="hidden" name="service_id" value="{{ s.id }}">
+          <button type="submit" class="btn btn-primary">Call next: {{ s.name }}</button>
+        </form>
+      {% endfor %}
+    </div>
+  {% endif %}
   </div>
 </div>
 
