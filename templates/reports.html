@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+
+{% block title %}Queue Reports · UniQueue{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Queue Analytics &amp; Reports</h1>
+    <p class="text-muted mb-0">Daily throughput, today's service traffic, and PE uniform drop-off rates.</p>
+  </div>
+  <a href="{{ url_for('staff_dashboard') }}" class="btn btn-outline-secondary fw-semibold">
+    ← Back to Staff Dashboard
+  </a>
+</div>
+
+<!-- 1. Daily Summary (CTE + FILTER) -->
+<section class="mb-4" aria-labelledby="daily-summary-heading">
+  <h2 id="daily-summary-heading" class="h5 fw-bold mb-2">Daily Queue Summary (Last 7 Active Days)</h2>
+  <div class="table-responsive card shadow-sm">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th scope="col">Date</th>
+          <th scope="col" class="text-end">Joined</th>
+          <th scope="col" class="text-end">Served</th>
+          <th scope="col" class="text-end">No-Show</th>
+          <th scope="col" class="text-end">Left</th>
+          <th scope="col" class="text-end">Served %</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in daily %}
+          <tr>
+            <td class="fw-semibold">{{ d.day }}</td>
+            <td class="text-end fw-bold">{{ d.joined }}</td>
+            <td class="text-end text-success fw-semibold">{{ d.served }}</td>
+            <td class="text-end text-danger">{{ d.no_show }}</td>
+            <td class="text-end text-muted">{{ d.left_queue }}</td>
+            <td class="text-end fw-semibold">{{ d.served_pct }}%</td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="6" class="text-center text-muted py-3">No ticket history recorded yet.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 2. Today's Activity by Service (LEFT JOIN + GROUP BY) -->
+<section class="mb-4" aria-labelledby="services-today-heading">
+  <h2 id="services-today-heading" class="h5 fw-bold mb-2">Today's Volume &amp; Average Wait by Service</h2>
+  <div class="table-responsive card shadow-sm">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th scope="col">PE Uniform Service</th>
+          <th scope="col" class="text-end">Tickets Today</th>
+          <th scope="col" class="text-end">Average Wait</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in today_services %}
+          <tr>
+            <td class="fw-semibold">{{ s.name }}</td>
+            <td class="text-end fw-bold">{{ s.tickets }}</td>
+            <td class="text-end">
+              {% if s.avg_wait %}
+                {{ (s.avg_wait.total_seconds() / 60)|round(1) }} min
+              {% else %}
+                —
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="3" class="text-center text-muted py-3">No services configured yet.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 3. Custom Persona Report: No-Show & Drop-Off Rate per Service -->
+<section class="mb-4" aria-labelledby="dropoff-heading">
+  <h2 id="dropoff-heading" class="h5 fw-bold mb-2">No-Show &amp; Drop-Off Rate by Service</h2>
+  <div class="table-responsive card shadow-sm">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th scope="col">PE Uniform Service</th>
+          <th scope="col" class="text-end">Total Tickets</th>
+          <th scope="col" class="text-end">Served</th>
+          <th scope="col" class="text-end">No-Show</th>
+          <th scope="col" class="text-end">Left</th>
+          <th scope="col" class="text-end">Drop-Off Rate</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in dropoff %}
+          <tr>
+            <td class="fw-semibold">{{ row.service }}</td>
+            <td class="text-end fw-bold">{{ row.total_tickets }}</td>
+            <td class="text-end text-success fw-semibold">{{ row.served }}</td>
+            <td class="text-end text-danger">{{ row.no_show }}</td>
+            <td class="text-end text-muted">{{ row.left_queue }}</td>
+            <td class="text-end fw-semibold">{{ row.dropoff_pct }}%</td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="6" class="text-center text-muted py-3">No services configured yet.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

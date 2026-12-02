@@ -14,7 +14,8 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from models import Service, Ticket, User, db
 from datetime import timedelta, timezone
-from queries import queue_position, waiting_list
+from queries import queue_position, waiting_list, service_dropoff_rate, daily_summary, services_today
+
 
 load_dotenv()
 
@@ -142,6 +143,7 @@ STAFF_ACTIONS = {"call": "called", "serve": "served", "no-show": "no-show"}
 @app.post("/staff/tickets/<int:ticket_id>/<action>")
 def staff_action(ticket_id, action):
     new_status = STAFF_ACTIONS.get(action)
+    
     if new_status is None:
         abort(404)
     t = db.get_or_404(Ticket, ticket_id)
@@ -255,6 +257,10 @@ def service_delete(service_id):
     db.session.commit()
     flash(f"Service “{s.name}” deleted.", "warning")
     return redirect(url_for("services_list"))
+
+@app.get("/staff/reports")
+def staff_reports():
+    return render_template("reports.html", daily=daily_summary(), today_services=services_today(), dropoff=service_dropoff_rate(),)
 
 if __name__ == "__main__":
     # Lets you also start the app with: python app.py
