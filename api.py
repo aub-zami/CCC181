@@ -39,7 +39,7 @@ def server_error(e):
 
 
 def service_json(s):
-    return {"id": s.id, "name": s.name, "avg_minutes": s.avg_minutes}
+    return {"id": s.id, "name": s.name, "avg_minutes": s.avg_minutes, "active": s.active,}
 
 
 def ticket_json(t):
@@ -86,3 +86,144 @@ def list_tickets():
 @api.get("/tickets/<int:ticket_id>")
 def get_ticket(ticket_id):
     return ticket_json(db.get_or_404(Ticket, ticket_id))
+
+def validate_ticket(data):
+    errors = {}
+    name = data.get("name")
+    if not isinstance(name, str) or not name.strip() or len(name.strip()) > 80:
+        errors["name"] = "Required, up to 80 characters."
+    email = data.get("email")
+    if not isinstance(email, str) or "@" not in email or len(email.strip()) > 120:
+        errors["email"] = "Enter a valid email address."
+    student_id = data.get("student_id")
+    if not isinstance(student_id, str) or not student_id.strip() or len(student_id.strip()) > 20:
+        errors["student_id"] = "Required, up to 20 characters."
+    sid = data.get("service_id")
+    if not isinstance(sid, int) or isinstance(sid, bool):
+        errors["service_id"] = "Required integer."
+    else:
+        s = db.session.get(Service, sid)
+        if s is None or not s.active:
+            errors["service_id"] = "No such service."
+    return errors
+
+
+@api.post("/tickets")
+def create_ticket():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return problem(400, "Body must be a JSON object.")
+    errors = validate_ticket(data)
+    if errors:
+        return problem(422, "Invalid ticket.", errors)
+    email = data["email"].strip().lower()
+    user = db.session.scalar(db.select(User).filter_by(email=email))
+    if user is None:
+        user = User(name=data["name"].strip(), email=email, student_id=data["student_id"].strip(),)
+    t = Ticket(user=user, service_id=data["service_id"])
+    db.session.add(t)
+    db.session.commit()
+    return ticket_json(t), 201, {"Location": url_for("api.get_ticket", ticket_id=t.id)}
+
+
+NEXT = {"waiting": {"called", "left"},
+        "called": {"served", "no-show", "waiting"}}
+
+
+@api.patch("/tickets/<int:ticket_id>")
+def update_ticket(ticket_id):
+    t = db.get_or_404(Ticket, ticket_id)
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or "status" not in data:
+        return problem(422, "Invalid change.", {"status": "Required."})
+    new = data["status"]
+    if new not in STATUSES:
+        return problem(422, "Invalid change.", {"status": f"Must be one of {sorted(STATUSES)}."})
+    if new not in NEXT.get(t.status, set()):
+        return problem(409, f"Cannot go from {t.status} to {new}.")
+    t.status = new
+    if new == "called":
+        t.called_at = func.now()
+    db.session.commit()
+    return ticket_json(t)
+
+@api.delete("/tickets/<int:ticket_id>")
+def delete_ticket(ticket_id):
+    db.session.delete(db.get_or_404(Ticket, ticket_id))
+    db.session.commit()
+    return "", 204
+
+@api.post("/services/<int:service_id>/call-next")
+def api_call_next(service_id):
+    db.get_or_404(Service, service_id)
+    t = call_next(service_id)
+    if t is None:
+        return problem(409, "No one is waiting for this service.")
+    return ticket_json(t)
+
+
+def validate_service(data, partial=False):
+    errors = {}
+    if not partial or "name" in data:
+        name = data.get("name")
+        if not isinstance(name, str) or not name.strip() or len(name.strip()) > 80:
+            errors["name"] = "Required, up to 80 characters."
+    if not partial or "avg_minutes" in data:
+        avg = data.get("avg_minutes")
+        if not isinstance(avg, int) or isinstance(avg, bool) or avg < 1 or avg > 240:
+            errors["avg_minutes"] = "Must be an integer between 1 and 240."
+    if "active" in data and not isinstance(data["active"], bool):
+        errors["active"] = "Must be true or false."
+    return errors
+
+
+@api.post("/services")
+def create_service():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return problem(400, "Body must be a JSON object.")
+    errors = validate_service(data, partial=False)
+    if errors:
+        return problem(422, "Invalid service.", errors)
+    clean_name = data["name"].strip()
+    existing = db.session.scalar(
+        db.select(Service).filter(func.lower(Service.name) == clean_name.lower())
+    )
+    if existing is not None:
+        return problem(409, f"Service '{clean_name}' already exists.")
+    s = Service(
+        name=clean_name,
+        avg_minutes=data["avg_minutes"],
+        active=data.get("active", True),
+    )
+    db.session.add(s)
+    db.session.commit()
+    return service_json(s), 201, {"Location": url_for("api.list_services")}
+
+
+@api.patch("/services/<int:service_id>")
+def update_service(service_id):
+    s = db.get_or_404(Service, service_id)
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not any(k in data for k in ("name", "avg_minutes", "active")):
+        return problem(422, "Invalid change.", {"fields": "Provide name, avg_minutes, or active."})
+    errors = validate_service(data, partial=True)
+    if errors:
+        return problem(422, "Invalid service.", errors)
+    if "name" in data:
+        clean_name = data["name"].strip()
+        dup = db.session.scalar(
+            db.select(Service).filter(
+                func.lower(Service.name) == clean_name.lower(),
+                Service.id != s.id,
+            )
+        )
+        if dup is not None:
+            return problem(409, f"Service '{clean_name}' already exists.")
+        s.name = clean_name
+    if "avg_minutes" in data:
+        s.avg_minutes = data["avg_minutes"]
+    if "active" in data:
+        s.active = data["active"]
+    db.session.commit()
+    return service_json(s)
