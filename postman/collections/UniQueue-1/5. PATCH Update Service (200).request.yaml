@@ -1,0 +1,19 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/services/{{new_service_id}}"
+method: PATCH
+body:
+  type: json
+  content: "{\r\n  \"avg_minutes\": 8\r\n}"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"status is 200\", () => pm.response.to.have.status(200));\r
+
+      pm.test(\"updates avg_minutes\", () => {\r
+
+      \  const body = pm.response.json();\r
+
+      \  pm.expect(body.avg_minutes).to.eql(8);\r
+
+      });"
+    language: text/javascript
+order: 5000

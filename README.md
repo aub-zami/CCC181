@@ -3,6 +3,7 @@ A queue management application designed for students (mostly freshmen) at MSU-II
 
 **Known Issues:** Staff login will be implemented in week 11(#4). For now, the dashboard (`/staff`) is open and accessible without authentication.
 
+- [API Documentation](docs/api.md)
 
 
 ## How to run UniQueue

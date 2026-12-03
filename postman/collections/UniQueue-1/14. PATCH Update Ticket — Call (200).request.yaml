@@ -1,0 +1,21 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/tickets/{{ticket_id}}"
+method: PATCH
+body:
+  type: json
+  content: "{\r\n  \"status\": \"called\"\r\n}"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"status is 200\", () => pm.response.to.have.status(200));\r
+
+      pm.test(\"status is called with timestamp\", () => {\r
+
+      \  const body = pm.response.json();\r
+
+      \  pm.expect(body.status).to.eql(\"called\");\r
+
+      \  pm.expect(body.called_at).to.not.be.null;\r
+
+      });"
+    language: text/javascript
+order: 14000

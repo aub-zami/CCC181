@@ -1,0 +1,21 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/services/999999"
+method: PATCH
+body:
+  type: json
+  content: "{\r\n  \"avg_minutes\": 8\r\n}"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"status is 404\", () => pm.response.to.have.status(404));\r
+
+      pm.test(\"returns JSON error shape\", () => {\r
+
+      \  const body = pm.response.json();\r
+
+      \  pm.expect(body.status).to.eql(404);\r
+
+      \  pm.expect(body).to.have.property(\"title\");\r
+
+      });"
+    language: text/javascript
+order: 6000

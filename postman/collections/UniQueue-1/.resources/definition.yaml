@@ -1,0 +1,6 @@
+$kind: collection
+name: UniQueue
+variables:
+  base_url: ""
+  new_service_id: ""
+  ticket_id: ""

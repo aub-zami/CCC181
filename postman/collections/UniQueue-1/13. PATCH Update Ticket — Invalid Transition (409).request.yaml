@@ -1,0 +1,21 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/tickets/{{ticket_id}}"
+method: PATCH
+body:
+  type: json
+  content: "{\r\n  \"status\": \"served\"\r\n}"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"status is 409\", () => pm.response.to.have.status(409));\r
+
+      pm.test(\"explains disallowed transition\", () => {\r
+
+      \  const body = pm.response.json();\r
+
+      \  pm.expect(body.status).to.eql(409);\r
+
+      \  pm.expect(body.title).to.include(\"waiting\");\r
+
+      });"
+    language: text/javascript
+order: 13000

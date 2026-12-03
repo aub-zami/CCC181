@@ -1,0 +1,33 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/services"
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"name\": \"Test Counter {{$timestamp}}\",\r
+
+    \  \"avg_minutes\": 5,\r
+
+    \  \"active\": true\r
+
+    }"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"status is 201\", () => pm.response.to.have.status(201));\r
+
+      pm.test(\"has Location header\", () => pm.response.to.have.header(\"Location\"));\r
+
+      pm.test(\"returns created service and saves id\", () => {\r
+
+      \  const body = pm.response.json();\r
+
+      \  pm.expect(body).to.have.property(\"id\");\r
+
+      \  pm.expect(body.avg_minutes).to.eql(5);\r
+
+      \  pm.collectionVariables.set(\"new_service_id\", body.id);\r
+
+      });"
+    language: text/javascript
+order: 3000

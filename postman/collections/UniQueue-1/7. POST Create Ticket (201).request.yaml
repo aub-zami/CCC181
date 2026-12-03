@@ -1,0 +1,33 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/tickets"
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"name\": \"Ana Cruz\",\r
+
+    \  \"email\": \"ana.test@ustp.edu.ph\",\r
+
+    \  \"student_id\": \"2024-00112\",\r
+
+    \  \"service_id\": {{new_service_id}}\r
+
+    }"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"status is 201\", () => pm.response.to.have.status(201));\r
+
+      pm.test(\"returns a waiting ticket\", () => {\r
+
+      \  const body = pm.response.json();\r
+
+      \  pm.expect(body.status).to.eql(\"waiting\");\r
+
+      \  pm.collectionVariables.set(\"ticket_id\", body.id);\r
+
+      });\r
+
+      pm.test(\"has a Location header\", () => pm.response.to.have.header(\"Location\"));"
+    language: text/javascript
+order: 7000

@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/tickets/{{ticket_id}}"
+method: PATCH
+body:
+  type: json
+  content: "{\r\n  \"status\": \"served\"\r\n}"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"status is 200\", () => pm.response.to.have.status(200));\r
+
+      pm.test(\"status is served\", () => {\r
+
+      \  pm.expect(pm.response.json().status).to.eql(\"served\");\r
+
+      });"
+    language: text/javascript
+order: 15000

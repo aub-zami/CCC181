@@ -1,0 +1,18 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/services"
+method: DELETE
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"status is 405\", () => pm.response.to.have.status(405));\r
+
+      pm.test(\"returns JSON error shape\", () => {\r
+
+      \  const body = pm.response.json();\r
+
+      \  pm.expect(body.status).to.eql(405);\r
+
+      \  pm.expect(body).to.have.property(\"title\");\r
+
+      });"
+    language: text/javascript
+order: 2000

@@ -1,0 +1,25 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/tickets?status=waiting&service_id={{new_service_id}}"
+method: GET
+queryParams:
+  status: waiting
+  service_id: "{{new_service_id}}"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"status is 200\", () => pm.response.to.have.status(200));\r
+
+      pm.test(\"returns paged ticket list\", () => {\r
+
+      \  const body = pm.response.json();\r
+
+      \  pm.expect(body.items).to.be.an(\"array\");\r
+
+      \  pm.expect(body.total).to.eql(1);\r
+
+      \  pm.expect(body).to.have.property(\"limit\");\r
+
+      \  pm.expect(body).to.have.property(\"offset\");\r
+
+      });"
+    language: text/javascript
+order: 9000

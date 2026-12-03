@@ -1,0 +1,31 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/tickets"
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"name\": \"Juan Dela Cruz\",\r
+
+    \  \"email\": \"juan.test@ustp.edu.ph\",\r
+
+    \  \"student_id\": \"2024-00113\",\r
+
+    \  \"service_id\": {{new_service_id}}\r
+
+    }"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"status is 201\", () => pm.response.to.have.status(201));\r
+
+      pm.test(\"saves second ticket id\", () => {\r
+
+      \  const body = pm.response.json();\r
+
+      \  pm.expect(body.status).to.eql(\"waiting\");\r
+
+      \  pm.collectionVariables.set(\"ticket_id\", body.id);\r
+
+      });"
+    language: text/javascript
+order: 18000
